@@ -6,25 +6,25 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Toaster, toast } from "react-hot-toast";
 
-const generateQRCode = (data: string, width: number = 300, height: number = 300): QRCodeStyling => {
-    const qr = new QRCodeStyling({
+const generateQRCode = (data: string, width: number = 300, height: number = 300): QRCodeStyling | null => {
+    if (typeof window === "undefined") return null; // Prevent SSR issues
+
+    return new QRCodeStyling({
         width,
         height,
         type: "svg",
         dotsOptions: {
             type: "rounded",
-            color: "#4A5568", // Subtle dark gray
+            color: "#4A5568",
         },
         backgroundOptions: {
-            color: "#F9FAFB", // Light modern background
+            color: "#F9FAFB",
         },
         cornersSquareOptions: {
             type: "extra-rounded",
-            color: "#2D3748", // Darker modern gray
+            color: "#2D3748",
         },
     });
-    qr.update({ data });
-    return qr;
 };
 
 export default function AuraQR() {
