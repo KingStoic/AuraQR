@@ -105,7 +105,7 @@ export default function AuraQR() {
                             history.map((item, index) => (
                                 <li key={index} className="p-3 border border-gray-300 rounded-lg bg-white shadow-sm flex items-center justify-between">
                                     <div className="flex items-center space-x-3 w-full">
-                                        <div ref={(el) => el && item.qr.append(el)} className="w-20 h-20 flex-shrink-0"></div>
+                                        <div ref={(el) => { if (el) item.qr.append(el); }} className="w-20 h-20 flex-shrink-0"></div>
                                         <span className="text-gray-700 truncate max-w-[150px] overflow-hidden" title={item.url}>
                                             {item.url}
                                         </span>
