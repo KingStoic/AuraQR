@@ -1,3 +1,4 @@
+"use client";
 import AuraQR from "../components/auraqr";
 
 export default function Home() {
