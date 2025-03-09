@@ -6,22 +6,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Toaster, toast } from "react-hot-toast";
 
-const generateQRCode = (data: string, width: number = 300, height: number = 300): QRCodeStyling => {
+const generateQRCode = (data: string, width: number = 300, height: number = 300) => {
+    if (typeof window === 'undefined') {
+        return null;
+    }
     const qr = new QRCodeStyling({
         width,
         height,
         type: "svg",
-        dotsOptions: {
-            type: "rounded",
-            color: "#4A5568", // Subtle dark gray
-        },
-        backgroundOptions: {
-            color: "#F9FAFB", // Light modern background
-        },
-        cornersSquareOptions: {
-            type: "extra-rounded",
-            color: "#2D3748", // Darker modern gray
-        },
+        dotsOptions: { type: "rounded", color: "#4A5568" },
+        backgroundOptions: { color: "#F9FAFB" },
+        cornersSquareOptions: { type: "extra-rounded", color: "#2D3748" },
     });
     qr.update({ data });
     return qr;
@@ -29,7 +24,7 @@ const generateQRCode = (data: string, width: number = 300, height: number = 300)
 
 export default function AuraQR() {
     const [url, setUrl] = useState("example.com");
-    const [history, setHistory] = useState<{ url: string; qr: QRCodeStyling }[]>([]);
+    const [history, setHistory] = useState<{ url: string; qr: QRCodeStyling | null }[]>([]);
     const [showHistory, setShowHistory] = useState(false);
     const qrRef = useRef<HTMLDivElement | null>(null);
     const [mainQRCode, setMainQRCode] = useState(() => generateQRCode("https://example.com"));
@@ -39,13 +34,16 @@ export default function AuraQR() {
             qrRef.current.innerHTML = "";
             mainQRCode.append(qrRef.current);
         }
-    }, [mainQRCode]);
+    }, [mainQRCode, qrRef]);
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const newUrl = e.target.value;
         setUrl(newUrl);
         if (newUrl.trim() !== "") {
-            setMainQRCode(generateQRCode(newUrl));
+            const qrCode = generateQRCode(newUrl);
+            if (qrCode) {
+                setMainQRCode(qrCode);
+            }
         }
     };
 
@@ -55,16 +53,25 @@ export default function AuraQR() {
             return;
         }
         if (!history.some(item => item.url === url)) {
-            setHistory((prev) => [{ url, qr: generateQRCode(url, 80, 80) }, ...prev]);
-            toast.success("QR Code Saved to History!");
+            const qrCode = generateQRCode(url, 80, 80);
+            if (qrCode) {
+                setHistory((prev) => [{ url, qr: qrCode }, ...prev]);
+                toast.success("QR Code Saved to History!");
+            }
         } else {
             toast.error("QR Code already saved!");
         }
     };
 
-    const handleDownload = (qr: QRCodeStyling, filename: string = "qr-code") => {
-        qr.download({ name: filename, extension: "svg" });
-        toast.success("QR Code Saved!");
+    const handleDownload = async (qr: QRCodeStyling | null, filename: string = "qr-code") => {
+        if (qr) {
+            try {
+                await qr.download({ name: filename, extension: "svg" });
+                toast.success("QR Code Saved!");
+            } catch {
+                toast.error("Failed to save QR Code.");
+            }
+        }
     };
 
     return (
@@ -78,7 +85,7 @@ export default function AuraQR() {
                 onChange={handleInputChange}
                 className="w-full p-3 border border-gray-300 rounded-lg text-gray-900 focus:ring-2 focus:ring-gray-700 bg-gray-100"
             />
-            <div ref={qrRef} className="mt-4 bg-gray-50 p-5 rounded-lg shadow-inner border border-gray-200 flex justify-center"></div>
+            <div ref={qrRef} className="mt-4 bg-gray-50 p-5 rounded-lg shadow-inner border border-gray-200 flex justify-center max-w-[90%] overflow-hidden"></div>
             <Button onClick={handleSave} className="px-6 py-3 bg-gray-800 hover:bg-gray-900 text-white rounded-lg shadow-md">
                 Save
             </Button>
@@ -89,7 +96,7 @@ export default function AuraQR() {
                 {showHistory ? "Hide History" : "Show History"}
             </Button>
             {showHistory && (
-                <div className="w-full mt-4 bg-gray-100 p-4 rounded-lg shadow-md border border-gray-300">
+                <div className="w-full mt-4 bg-gray-100 p-4 rounded-lg shadow-md border border-gray-300 overflow-auto">
                     <h2 className="text-xl font-semibold text-gray-700 mb-2">QR Code History</h2>
                     <ul className="text-gray-600 text-left space-y-3">
                         {history.length === 0 ? (
@@ -97,9 +104,11 @@ export default function AuraQR() {
                         ) : (
                             history.map((item, index) => (
                                 <li key={index} className="p-3 border border-gray-300 rounded-lg bg-white shadow-sm flex items-center justify-between">
-                                    <div className="flex items-center space-x-3">
-                                        <div ref={(el) => { if (el) item.qr.append(el); }} className="w-20 h-20 overflow-hidden flex items-center justify-center"></div>
-                                        <span className="text-gray-700 truncate max-w-xs">{item.url}</span>
+                                    <div className="flex items-center space-x-3 w-full">
+                                        <div ref={(el) => el && item.qr.append(el)} className="w-20 h-20 flex-shrink-0"></div>
+                                        <span className="text-gray-700 truncate max-w-[150px] overflow-hidden" title={item.url}>
+                                            {item.url}
+                                        </span>
                                     </div>
                                     <Button onClick={() => handleDownload(item.qr, `qr-${index}`)} className="px-4 py-2 bg-gray-700 hover:bg-gray-800 text-white rounded-lg shadow-md">
                                         Download
